@@ -2,6 +2,8 @@
 
 For an optional separate business admin, read `agent/refs/admin.md` and `docs/ADMIN.md`. Use `vitris admin setup --plan` then `--apply`, delegating to the exact pinned 1.5.0 installer. New-site `--admin` prepares instructions only. Verify deployed API compatibility separately; never provision, deploy or migrate an existing shared backend as a setup side effect.
 
+For per-client embedded Jobber booking and quote forms, read `agent/refs/jobber.md`.
+
 This is the source repository for **@tryvitris/website-harness**: compiler, optional Cloudflare Worker, harvest tools, and agent kit. Customer sites live in separate repositories.
 
 Run `node --experimental-strip-types scripts/create-site.ts --dir ../acme --slug acme --name "Acme Shop" --from https://old-site.example --owner owner@acme.example --harness file:../vitris-harness` to create a sibling site. Open that site directory in your coding agent. Follow prepare → `agent/CURRENT.md` → work → complete. Default stop is verified local `dist/` preview. Cloudflare launch is a separate explicit step using the user's own account and credentials; see `docs/CLOUDFLARE.md`.

@@ -1,3 +1,4 @@
+import {jobberPages, mountJobber, jobberScript, jobberStyles, type JobberConnection} from '../jobber/forms.ts';
 import {managementJs} from '../scheduling/management.ts';
 import {schedulingConnection, bookingOrigin, bookingPage} from '../scheduling/config.ts';
 import type {SchedulingConnection} from '../scheduling/config.ts';
@@ -38,6 +39,7 @@ export type BuildSiteInput = {
   publicOrigin?: string;
   forms?: PublicForm[];
   scheduling?: SchedulingConnection;
+  jobber?: JobberConnection;
   webAnalyticsToken?: string;
 };
 
@@ -150,6 +152,11 @@ export async function buildSite(input: BuildSiteInput): Promise<string[]> {
     else pages.push({path: manageRoute, file: manageRoute.slice(1) + '/index.html', title: 'Manage your appointment', indexing: 'noindex', body: `<header class="vb-site-header"><a href="/" data-type-role="ui">${escapeHtml(site.name)}</a></header><main class="vb-page"><p class="vb-eyebrow" data-type-role="label">APPOINTMENTS</p><h1>Manage your appointment</h1><div data-vitris-customer-management></div></main>`});
     for (const page of pages) if (page.path !== booking.route && /data-vitris-booking(?:[\s=>])/.test(page.body)) throw new Error('The standard booking mount belongs only on the configured booking route.');
   } else if (pages.some(page => /data-vitris-booking(?:[\s=>])/.test(page.body))) throw new Error('A booking mount requires an explicit scheduling connection');
+  const jobber = jobberPages(input.jobber,pages,input.publicOrigin,site.name);
+  for (const page of pages) {
+    if (/data-vitris-jobber\b/.test(page.body) && !jobber.has(page.path))
+      throw Error('A Jobber mount requires a paired route in launch.json');
+  }
   const compiled = compileAllPages(site, pages, input.catalog, backendOrigin);
   const pageAssets: Record<string, { css: string; js: string | null }> = {};
   const routeAssets = new Map<string, string>();
@@ -174,6 +181,8 @@ export async function buildSite(input: BuildSiteInput): Promise<string[]> {
     webAnalyticsToken: input.webAnalyticsToken,
   }, compiled);
 
+  const jobberJs = jobber.size ? asset(jobberScript,'js') : '';
+  const jobberCss = jobber.size ? asset(jobberStyles,'css') : '';
   const bookingScript = booking ? asset(bookingJs, 'js') : undefined;
   const bookingStyle = booking ? asset(bookingCss, 'css') : undefined;
   const managementScript = booking ? asset(managementJs, 'js') : undefined;
@@ -193,6 +202,8 @@ export async function buildSite(input: BuildSiteInput): Promise<string[]> {
     const dest = join(input.outDir, rel);
     await mkdir(join(dest, ".."), { recursive: true });
     let html = connectForms(file.html, backendOrigin, file.path, input.forms || []);
+    const placement = jobber.get(file.path);
+    if (placement && input.jobber) html = mountJobber(html,placement,input.jobber,input.publicOrigin!,jobberJs,jobberCss);
     if (booking && file.path === booking.route) {
       const config = JSON.stringify({apiOrigin: booking.apiOrigin, siteId: booking.siteId, installationId: booking.installationId, siteOrigin: input.publicOrigin}).replaceAll('<', '\\u003c');
       if ((html.match(/data-vitris-booking(?:[\s=>])/g) || []).length !== 1) throw new Error('Use exactly one standard booking mount');

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "@tryvitris/website-harness",
+  "version": "1.7.0",
+  "title": "Embedded Jobber booking and quote requests",
+  "notesScope": "package",
+  "notes": [
+    "Adds branded booking and quote request routes that use the paired installation\u2019s enabled Jobber forms and show a contact link when a form is paused.",
+    "Validates installation and site identity before loading a Jobber form. Supports authored page placements, trusted inline forms and a direct Jobber link."
+  ]
+}
